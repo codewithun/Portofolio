@@ -57,7 +57,7 @@ export default function Home() {
           proximityRadius={180}
           maxOpacity={1}
           backgroundOpacity={0.4}
-          fadeDelay={250}
+          fadeDelay={400}
           dashArray="4 8"
           style={{ width: '100%', height: '100%' }}
         />

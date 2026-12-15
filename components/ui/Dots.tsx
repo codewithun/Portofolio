@@ -42,6 +42,18 @@ export default function Dots(props: GridProps) {
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
   const activeDotsRef = useRef(new Set<string>());
   const [fadingDots, setFadingDots] = useState(new Map<string, number>());
+
+  type TrailCell = {
+    key: string;
+    col: number;
+    row: number;
+    expiresAt: number | null;
+  };
+  const currentCellRef = useRef<{ col: number; row: number } | null>(null);
+  const trailCellsRef = useRef<Map<string, TrailCell>>(new Map());
+  const [trailCells, setTrailCells] = useState<TrailCell[]>([]);
+  const [now, setNow] = useState(0);
+  const effectiveFadeDelay = fadeDelay > 0 ? fadeDelay : 350;
   
   // Snake state
   const gameState = useRef({
@@ -145,15 +157,90 @@ export default function Dots(props: GridProps) {
     const handleMouseMove = (e: MouseEvent) => {
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      startTransition(() => {
-        setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-      });
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      setMousePos({ x, y });
+
+      if (gridType === 'lines') {
+        const col = Math.floor((x - spacing / 2) / spacing);
+        const row = Math.floor((y - spacing / 2) / spacing);
+        if (currentCellRef.current?.col !== col || currentCellRef.current?.row !== row) {
+          const timestamp = Date.now();
+          if (currentCellRef.current) {
+            const prevKey = `${currentCellRef.current.col}-${currentCellRef.current.row}`;
+            const prevCell = trailCellsRef.current.get(prevKey);
+            if (prevCell) {
+              trailCellsRef.current.set(prevKey, {
+                ...prevCell,
+                expiresAt: timestamp + effectiveFadeDelay,
+              });
+            }
+          }
+          const nextKey = `${col}-${row}`;
+          trailCellsRef.current.set(nextKey, {
+            key: nextKey,
+            col,
+            row,
+            expiresAt: null,
+          });
+          currentCellRef.current = { col, row };
+          setNow(timestamp);
+          setTrailCells(Array.from(trailCellsRef.current.values()));
+        }
+      }
     };
+
+    const handleMouseLeave = () => {
+      setMousePos({ x: -1e3, y: -1e3 });
+      if (gridType === 'lines' && currentCellRef.current) {
+        const timestamp = Date.now();
+        const prevKey = `${currentCellRef.current.col}-${currentCellRef.current.row}`;
+        const prevCell = trailCellsRef.current.get(prevKey);
+        if (prevCell) {
+          trailCellsRef.current.set(prevKey, {
+            ...prevCell,
+            expiresAt: timestamp + effectiveFadeDelay,
+          });
+        }
+        currentCellRef.current = null;
+        setNow(timestamp);
+        setTrailCells(Array.from(trailCellsRef.current.values()));
+      }
+    };
+
     window.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseleave', handleMouseLeave);
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, [isStatic]);
+  }, [isStatic, gridType, spacing, effectiveFadeDelay]);
+
+  const hasFadingCells = trailCells.some((cell) => cell.expiresAt !== null);
+  useEffect(() => {
+    if (isStatic || gridType !== 'lines' || !hasFadingCells) return;
+    let frameId: number;
+    const tick = () => {
+      const timestamp = Date.now();
+      let hasRemaining = false;
+      trailCellsRef.current.forEach((cell, key) => {
+        if (cell.expiresAt !== null) {
+          if (timestamp >= cell.expiresAt) {
+            trailCellsRef.current.delete(key);
+          } else {
+            hasRemaining = true;
+          }
+        }
+      });
+      setNow(timestamp);
+      setTrailCells(Array.from(trailCellsRef.current.values()));
+      if (hasRemaining) {
+        frameId = requestAnimationFrame(tick);
+      }
+    };
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [isStatic, gridType, hasFadingCells]);
 
   const dots = useMemo(() => {
     const dotsArray = [];
@@ -406,42 +493,96 @@ export default function Dots(props: GridProps) {
           );
         })
       ) : (
-        <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
-          {Array.from({ length: Math.ceil(dimensions.width / spacing) }).map((_, i) => {
-            const x = i * spacing + spacing / 2;
-            const opacity = getOpacity(x, mousePos.y);
-            return (
-              <line
-                key={`v-hover-${i}`}
-                x1={x}
-                y1={0}
-                x2={x}
-                y2={dimensions.height}
-                stroke={dotColor}
-                strokeWidth={1}
-                opacity={opacity}
-                style={{ transition: 'opacity 0.2s ease-out' }}
-              />
-            );
-          })}
-          {Array.from({ length: Math.ceil(dimensions.height / spacing) }).map((_, i) => {
-            const y = i * spacing + spacing / 2;
-            const opacity = getOpacity(mousePos.x, y);
-            return (
-              <line
-                key={`h-hover-${i}`}
-                x1={0}
-                y1={y}
-                x2={dimensions.width}
-                y2={y}
-                stroke={dotColor}
-                strokeWidth={1}
-                opacity={opacity}
-                style={{ transition: 'opacity 0.2s ease-out' }}
-              />
-            );
-          })}
-        </svg>
+        <>
+          {/* Soft radial spotlight around cursor */}
+          {!isStatic && mousePos.x > -500 && mousePos.y > -500 && (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: `radial-gradient(${proximityRadius * 1.15}px circle at ${mousePos.x}px ${mousePos.y}px, rgba(228, 228, 231, 0.065), transparent 70%)`,
+                pointerEvents: 'none',
+              }}
+            />
+          )}
+
+          {/* Hovered grid cells with smooth fade trail */}
+          {!isStatic &&
+            trailCells.map((cell) => {
+              const life =
+                cell.expiresAt === null
+                  ? 1
+                  : Math.max(0, (cell.expiresAt - now) / effectiveFadeDelay);
+              return (
+                <div
+                  key={cell.key}
+                  style={{
+                    position: 'absolute',
+                    left: cell.col * spacing + spacing / 2,
+                    top: cell.row * spacing + spacing / 2,
+                    width: spacing,
+                    height: spacing,
+                    backgroundColor: `rgba(161, 161, 170, ${0.08 * life})`,
+                    boxShadow: `inset 0 0 0 1px rgba(161, 161, 170, ${0.25 * life})`,
+                    pointerEvents: 'none',
+                  }}
+                />
+              );
+            })}
+
+          {/* Localized illuminated grid lines & intersection points near cursor */}
+          {!isStatic && mousePos.x > -500 && mousePos.y > -500 && (
+            <svg
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                pointerEvents: 'none',
+                WebkitMaskImage: `radial-gradient(${proximityRadius}px circle at ${mousePos.x}px ${mousePos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 50%, transparent 100%)`,
+                maskImage: `radial-gradient(${proximityRadius}px circle at ${mousePos.x}px ${mousePos.y}px, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 50%, transparent 100%)`,
+              }}
+            >
+              <defs>
+                <pattern
+                  id="cursor-grid-highlight"
+                  x={0}
+                  y={0}
+                  width={spacing}
+                  height={spacing}
+                  patternUnits="userSpaceOnUse"
+                >
+                  <line
+                    x1={spacing / 2}
+                    y1={0}
+                    x2={spacing / 2}
+                    y2={spacing}
+                    stroke="#a1a1aa"
+                    strokeWidth={1}
+                    opacity={maxOpacity * 0.55}
+                  />
+                  <line
+                    x1={0}
+                    y1={spacing / 2}
+                    x2={spacing}
+                    y2={spacing / 2}
+                    stroke="#a1a1aa"
+                    strokeWidth={1}
+                    opacity={maxOpacity * 0.55}
+                  />
+                  <circle
+                    cx={spacing / 2}
+                    cy={spacing / 2}
+                    r={Math.max(1.25, dotSize * 0.6)}
+                    fill="#e4e4e7"
+                    opacity={maxOpacity * 0.9}
+                  />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#cursor-grid-highlight)" />
+            </svg>
+          )}
+        </>
       )}
     </div>
   );
