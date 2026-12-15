@@ -49,7 +49,7 @@ export default function Home() {
       {/* Background Dots component covering the whole screen */}
       <div className='fixed inset-0 z-0 pointer-events-auto'>
         <Dots
-          gridType="snake"
+          gridType="lines"
           backgroundColor="transparent"
           dotColor="#52525b"
           dotSize={2.5}
