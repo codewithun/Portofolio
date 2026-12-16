@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Home,
   Briefcase,
+  GraduationCap,
   FolderOpen,
   Cpu,
   Award,
@@ -18,6 +19,7 @@ import {
 const navItems = [
   { id: 'home', label: 'Home', icon: Home, href: '#profile' },
   { id: 'experience', label: 'Experience', icon: Briefcase, href: '#experience' },
+  { id: 'education', label: 'Education', icon: GraduationCap, href: '#education' },
   { id: 'projects', label: 'Open-Source', icon: FolderOpen, href: '#projects' },
   { id: 'skills', label: 'Tech Stack', icon: Cpu, href: '#skills' },
   { id: 'certifications', label: 'Certifications', icon: Award, href: '#certifications' },

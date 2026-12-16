@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GraduationCap, Users, Code, ChevronDown, X, Briefcase } from 'lucide-react';
+import { Code, ChevronDown, X, Briefcase } from 'lucide-react';
 
 type ExperienceItem = {
   id: string;
@@ -37,42 +37,6 @@ const experiences: ExperienceItem[] = [
       'Berkolaborasi dengan tim pengembang menggunakan Git dalam pengembangan dan integrasi sistem.',
     ],
     skills: ['Laravel', 'React', 'REST API', 'MySQL', 'Postman', 'Git'],
-  },
-  {
-    id: 'education',
-    companyLogo: <GraduationCap className='h-4 w-4 text-zinc-200' />,
-    company: 'Politeknik Negeri Semarang',
-    location: 'Semarang, Central Java',
-    roleIcon: <Code className='h-4 w-4 text-zinc-400' />,
-    role: 'Teknik Informatika',
-    type: 'Education',
-    period: '08.2023 - 09.2026',
-    duration: '3y 2m',
-    highlights: [
-      'Mempelajari bahasa pemrograman dan kerangka kerja modern.',
-      'Pengembangan aplikasi berbasis web dan mobile.',
-      'Jaringan komputer dan infrastruktur IT.',
-      'Database design dan management.',
-    ],
-    skills: ['TypeScript', 'Next.js', 'Tailwind CSS', 'Laravel', 'MySQL'],
-  },
-  {
-    id: 'organization',
-    companyLogo: <Users className='h-4 w-4 text-zinc-200' />,
-    company: 'Himpunan Mahasiswa Elektro',
-    location: 'Politeknik Negeri Semarang',
-    roleIcon: <Briefcase className='h-4 w-4 text-zinc-400' />,
-    role: 'Staff Bidang Kaderisasi',
-    type: 'Organization',
-    period: '01.2024 - 12.2025',
-    duration: '2y',
-    highlights: [
-      'Bertanggung jawab atas pengembangan anggota baru.',
-      'Merancang dan mengelola program pelatihan.',
-      'Koordinasi kegiatan kaderisasi organisasi.',
-      'Mentoring dan pembinaan mahasiswa baru.',
-    ],
-    skills: ['Leadership', 'Management', 'Mentoring', 'Public Speaking'],
   },
 ];
 
@@ -196,7 +160,7 @@ export default function ExperienceSection() {
                 experience
               </h2>
               <p className='text-[15px] text-zinc-500'>
-                My journey through education and organizations.
+                My professional work and internship experience.
               </p>
             </motion.div>
 

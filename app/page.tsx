@@ -8,6 +8,7 @@ import GithubSection from '@/components/sections/github/GithubSection';
 import SkillsSection from '@/components/sections/skills/SkillsSection';
 import ProjectsSection from '@/components/sections/projects/ProjectsSection';
 import ExperienceSection from '@/components/sections/experience/ExperienceSection';
+import EducationSection from '@/components/sections/education/EducationSection';
 import CertificationsSection from '@/components/sections/certifications/CertificationsSection';
 import ContactSection from '@/components/sections/contact/ContactSection';
 import FooterSection from '@/components/sections/footer/FooterSection';
@@ -98,6 +99,9 @@ export default function Home() {
 
           <SectionDivider />
           <ExperienceSection />
+
+          <SectionDivider />
+          <EducationSection />
 
           <SectionDivider />
           <ProjectsSection />
