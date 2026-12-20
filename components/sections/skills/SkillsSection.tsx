@@ -204,8 +204,9 @@ function SkillRow({
             width={18}
             height={18}
             unoptimized
-            className={`object-contain grayscale-[35%] opacity-85 group-hover/row:grayscale-0 group-hover/row:opacity-100 group-hover/row:scale-110 transition-all duration-200 ${skill.invert ? 'invert' : ''
-              }`}
+            className={`object-contain grayscale-[35%] opacity-85 group-hover/row:grayscale-0 group-hover/row:opacity-100 group-hover/row:scale-110 transition-all duration-200 ${
+              skill.invert ? 'invert' : ''
+            }`}
           />
         </div>
         <span className='text-[13px] font-medium text-zinc-300 group-hover/row:text-white transition-colors truncate'>
@@ -314,8 +315,9 @@ export default function SkillsSection() {
                         width={26}
                         height={26}
                         unoptimized
-                        className={`object-contain grayscale-[35%] opacity-80 group-hover/tile:grayscale-0 group-hover/tile:opacity-100 group-hover/tile:scale-110 transition-all duration-200 ${skill.invert ? 'invert' : ''
-                          }`}
+                        className={`object-contain grayscale-[35%] opacity-80 group-hover/tile:grayscale-0 group-hover/tile:opacity-100 group-hover/tile:scale-110 transition-all duration-200 ${
+                          skill.invert ? 'invert' : ''
+                        }`}
                       />
                     </div>
                     <span className='text-[11px] font-medium text-zinc-400 group-hover/tile:text-zinc-100 transition-colors text-center leading-tight'>
@@ -378,8 +380,9 @@ export default function SkillsSection() {
                       width={18}
                       height={18}
                       unoptimized
-                      className={`object-contain grayscale-[35%] opacity-80 group-hover/pill:grayscale-0 group-hover/pill:opacity-100 group-hover/pill:scale-110 transition-all duration-200 ${skill.invert ? 'invert' : ''
-                        }`}
+                      className={`object-contain grayscale-[35%] opacity-80 group-hover/pill:grayscale-0 group-hover/pill:opacity-100 group-hover/pill:scale-110 transition-all duration-200 ${
+                        skill.invert ? 'invert' : ''
+                      }`}
                     />
                     <span className='text-xs font-medium text-zinc-300 group-hover/pill:text-white transition-colors'>
                       {skill.name}
