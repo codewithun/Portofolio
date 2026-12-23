@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Untara Eka Saputra • Backend Developer & Data Engineer',
   description:
-    'Personal portfolio of Untara Eka Saputra — Backend Developer & Data Engineer based in Semarang, Indonesia. Specializing in Laravel, React, and data engineering.',
+    'Personal portfolio of Untara Eka Saputra — Backend Developer & Data Engineer based in Tangerang, Indonesia. Specializing in Laravel, React, and data engineering.',
 };
 
 export default function RootLayout({

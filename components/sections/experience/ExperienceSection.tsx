@@ -27,8 +27,8 @@ const experiences: ExperienceItem[] = [
     roleIcon: <Code className='h-4 w-4 text-zinc-400' />,
     role: 'Backend Developer Intern',
     type: 'Internship',
-    period: '09.2025 - 11.2025',
-    duration: '3 mos',
+    period: '08.2025 - 12.2025',
+    duration: '6 mos',
     highlights: [
       'Mengembangkan backend aplikasi Huehuy, sistem e-rekrutmen berbasis Laravel dengan fitur autentikasi, manajemen pengguna, dan pengelolaan data pelamar.',
       'Membangun REST API untuk menghubungkan backend Laravel dengan frontend React.',
