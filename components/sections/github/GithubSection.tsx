@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GitHubCalendar, type Year } from 'react-github-calendar';
 import { Tooltip as ReactTooltip } from 'react-tooltip';
@@ -41,7 +41,6 @@ export default function GithubSection() {
     date: string;
     count: number;
   } | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -49,33 +48,19 @@ export default function GithubSection() {
 
   const explicitTheme = {
     light: [
-      'rgba(255, 255, 255, 0.06)',
+      'rgba(255, 255, 255, 0.07)',
       '#065f46',
       '#059669',
       '#10b981',
       '#34d399',
     ],
     dark: [
-      'rgba(255, 255, 255, 0.06)',
+      'rgba(255, 255, 255, 0.07)',
       '#065f46',
       '#059669',
       '#10b981',
       '#34d399',
     ],
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    cardRef.current.style.setProperty('--gx', `${e.clientX - rect.left}px`);
-    cardRef.current.style.setProperty('--gy', `${e.clientY - rect.top}px`);
-  };
-
-  const handleMouseLeave = () => {
-    if (!cardRef.current) return;
-    cardRef.current.style.setProperty('--gx', '-999px');
-    cardRef.current.style.setProperty('--gy', '-999px');
-    setHoveredActivity(null);
   };
 
   if (!mounted) {
@@ -161,68 +146,48 @@ export default function GithubSection() {
             </div>
           </motion.div>
 
-          {/* Single Liquid Glass Calendar Card */}
+          {/* Contribution Calendar directly on #0a0a0b without outer wrapper box */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.45, delay: 0.05 }}
-            ref={cardRef}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
-            className='relative rounded-xl p-px overflow-hidden'
-            style={{
-              backgroundImage:
-                'radial-gradient(280px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1) 45%, rgba(255, 255, 255, 0.05) 100%)',
-            }}
+            onMouseLeave={() => setHoveredActivity(null)}
+            className='w-full [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-w-full [&_article]:w-full [&_.react-activity-calendar__footer]:mt-3 [&_.react-activity-calendar__footer]:text-[11px] [&_.react-activity-calendar__footer]:text-zinc-400 [&_.react-activity-calendar__footer]:font-mono relative'
           >
-            <div className='relative rounded-[11px] bg-[#0d0d10]/90 backdrop-blur-md p-3.5 sm:p-4 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(255,255,255,0.03)]'>
-              {/* Cursor Specular Glint */}
-              <div
-                aria-hidden='true'
-                className='pointer-events-none absolute inset-0'
-                style={{
-                  background:
-                    'radial-gradient(240px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 255, 255, 0.06), transparent 65%)',
-                }}
-              />
+            <GitHubCalendar
+              username='codewithun'
+              year={selectedYear}
+              theme={explicitTheme}
+              colorScheme='dark'
+              blockSize={13}
+              blockMargin={2.5}
+              blockRadius={3}
+              fontSize={11}
+              showTotalCount={true}
+              renderBlock={(block, activity) => {
+                const formattedDate = formatActivityDate(activity.date);
+                const tooltipText =
+                  activity.count === 0
+                    ? `No contributions on ${formattedDate}`
+                    : `${activity.count} contributions on ${formattedDate}`;
 
-              <div className='relative z-10 w-full [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-w-full [&_article]:w-full [&_.react-activity-calendar__footer]:mt-3 [&_.react-activity-calendar__footer]:text-[11px] [&_.react-activity-calendar__footer]:text-zinc-400 [&_.react-activity-calendar__footer]:font-mono'>
-                <GitHubCalendar
-                  username='codewithun'
-                  year={selectedYear}
-                  theme={explicitTheme}
-                  colorScheme='dark'
-                  blockSize={13}
-                  blockMargin={2.5}
-                  blockRadius={3}
-                  fontSize={11}
-                  showTotalCount={true}
-                  renderBlock={(block, activity) => {
-                    const formattedDate = formatActivityDate(activity.date);
-                    const tooltipText =
-                      activity.count === 0
-                        ? `No contributions on ${formattedDate}`
-                        : `${activity.count} contributions on ${formattedDate}`;
-
-                    return React.cloneElement(block, {
-                      'data-tooltip-id': 'github-tooltip',
-                      'data-tooltip-content': tooltipText,
-                      onMouseEnter: () =>
-                        setHoveredActivity({
-                          date: formattedDate,
-                          count: activity.count,
-                        }),
-                    });
-                  }}
-                />
-                <ReactTooltip
-                  id='github-tooltip'
-                  className='!backdrop-blur-xl !bg-zinc-900/80 !border !border-white/15 !text-zinc-100 !text-xs !rounded-xl !shadow-2xl'
-                  style={{ padding: '6px 12px', zIndex: 50, opacity: 1 }}
-                />
-              </div>
-            </div>
+                return React.cloneElement(block, {
+                  'data-tooltip-id': 'github-tooltip',
+                  'data-tooltip-content': tooltipText,
+                  onMouseEnter: () =>
+                    setHoveredActivity({
+                      date: formattedDate,
+                      count: activity.count,
+                    }),
+                });
+              }}
+            />
+            <ReactTooltip
+              id='github-tooltip'
+              className='!backdrop-blur-xl !bg-zinc-900/80 !border !border-white/15 !text-zinc-100 !text-xs !rounded-xl !shadow-2xl'
+              style={{ padding: '6px 12px', zIndex: 50, opacity: 1 }}
+            />
           </motion.div>
 
           {/* Bottom Telemetry Bar */}
