@@ -98,17 +98,11 @@ export default function GithubSection() {
                 <Github className='h-4 w-4' />
               </div>
               <div>
-                <div className='flex items-center gap-2'>
-                  <span className='text-sm font-medium text-zinc-100 tracking-tight'>
-                    GitHub Contributions
-                  </span>
-                  <span className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-400/10 border border-emerald-400/25 text-[9.5px] font-mono text-emerald-300'>
-                    <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse' />
-                    Active
-                  </span>
-                </div>
+                <span className='block text-sm font-medium text-zinc-100 tracking-tight'>
+                  GitHub Contributions
+                </span>
                 <p className='text-[11px] font-mono text-zinc-500'>
-                  @codewithun · activity matrix
+                  @codewithun
                 </p>
               </div>
             </div>
