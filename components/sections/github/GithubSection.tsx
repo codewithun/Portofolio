@@ -29,9 +29,136 @@ const MONTHS = [
   'Dec',
 ];
 
+type GlassTileStyle = {
+  fill: string;
+  stroke: string;
+  sheen: string;
+  rim: string;
+  glow?: string;
+};
+
+const GLASS_LEVELS: Record<number, GlassTileStyle> = {
+  0: {
+    fill: 'rgba(255, 255, 255, 0.045)',
+    stroke: 'rgba(255, 255, 255, 0.14)',
+    sheen: 'rgba(255, 255, 255, 0.08)',
+    rim: 'rgba(255, 255, 255, 0.24)',
+  },
+  1: {
+    fill: 'rgba(16, 185, 129, 0.22)',
+    stroke: 'rgba(110, 231, 183, 0.32)',
+    sheen: 'rgba(255, 255, 255, 0.18)',
+    rim: 'rgba(209, 250, 229, 0.42)',
+    glow: 'drop-shadow(0 0 3px rgba(16, 185, 129, 0.25))',
+  },
+  2: {
+    fill: 'rgba(16, 185, 129, 0.42)',
+    stroke: 'rgba(110, 231, 183, 0.48)',
+    sheen: 'rgba(255, 255, 255, 0.24)',
+    rim: 'rgba(236, 253, 245, 0.55)',
+    glow: 'drop-shadow(0 0 4px rgba(16, 185, 129, 0.35))',
+  },
+  3: {
+    fill: 'rgba(52, 211, 153, 0.65)',
+    stroke: 'rgba(167, 243, 208, 0.65)',
+    sheen: 'rgba(255, 255, 255, 0.28)',
+    rim: 'rgba(255, 255, 255, 0.68)',
+    glow: 'drop-shadow(0 0 5px rgba(52, 211, 153, 0.45))',
+  },
+  4: {
+    fill: 'rgba(110, 231, 183, 0.88)',
+    stroke: 'rgba(236, 253, 245, 0.82)',
+    sheen: 'rgba(255, 255, 255, 0.36)',
+    rim: 'rgba(255, 255, 255, 0.85)',
+    glow: 'drop-shadow(0 0 6px rgba(110, 231, 183, 0.55))',
+  },
+};
+
 function formatActivityDate(dateStr: string) {
   const [year, month, day] = dateStr.split('-');
   return `${parseInt(day, 10)} ${MONTHS[parseInt(month, 10) - 1]} ${year}`;
+}
+
+function GlassSquareLayers({
+  x,
+  y,
+  width,
+  height,
+  rx,
+  level,
+  baseStyle,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rx: number;
+  level: number;
+  baseStyle?: React.CSSProperties;
+}) {
+  const palette = GLASS_LEVELS[level] ?? GLASS_LEVELS[0];
+  const inset = 0.4;
+  const innerW = Math.max(4, width - inset * 2);
+  const innerH = Math.max(4, height - inset * 2);
+  const sheenH = Math.max(2, innerH * 0.36);
+
+  return (
+    <>
+      {/* Translucent glass tile body */}
+      <rect
+        x={x + inset}
+        y={y + inset}
+        width={innerW}
+        height={innerH}
+        rx={rx}
+        ry={rx}
+        fill={palette.fill}
+        stroke={palette.stroke}
+        strokeWidth={0.75}
+        style={{
+          ...baseStyle,
+          stroke: palette.stroke,
+          filter: palette.glow,
+        }}
+      />
+
+      {/* Upper liquid specular sheen */}
+      <rect
+        x={x + inset + 1}
+        y={y + inset + 0.7}
+        width={Math.max(2, innerW - 2)}
+        height={sheenH}
+        rx={Math.max(1, rx - 1)}
+        ry={Math.max(1, rx - 1)}
+        fill={palette.sheen}
+        pointerEvents='none'
+      />
+
+      {/* Top rim light highlight */}
+      <line
+        x1={x + 2.6}
+        y1={y + inset + 0.4}
+        x2={x + width - 2.6}
+        y2={y + inset + 0.4}
+        stroke={palette.rim}
+        strokeWidth={0.65}
+        strokeLinecap='round'
+        pointerEvents='none'
+      />
+
+      {/* Bottom depth edge */}
+      <line
+        x1={x + 2.6}
+        y1={y + height - inset - 0.3}
+        x2={x + width - 2.6}
+        y2={y + height - inset - 0.3}
+        stroke='rgba(0, 0, 0, 0.35)'
+        strokeWidth={0.55}
+        strokeLinecap='round'
+        pointerEvents='none'
+      />
+    </>
+  );
 }
 
 export default function GithubSection() {
@@ -48,14 +175,14 @@ export default function GithubSection() {
 
   const explicitTheme = {
     light: [
-      'rgba(255, 255, 255, 0.07)',
+      'rgba(255, 255, 255, 0.05)',
       '#065f46',
       '#059669',
       '#10b981',
       '#34d399',
     ],
     dark: [
-      'rgba(255, 255, 255, 0.07)',
+      'rgba(255, 255, 255, 0.05)',
       '#065f46',
       '#059669',
       '#10b981',
@@ -85,7 +212,7 @@ export default function GithubSection() {
         <div className='absolute bottom-0 right-0 w-2 h-2 border-b-[1.5px] border-r-[1.5px] border-zinc-500 z-20 pointer-events-none' />
 
         <div className='p-4'>
-          {/* Header & Segmented Year Switcher directly on #0a0a0b */}
+          {/* Header & Segmented Year Switcher */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -140,7 +267,7 @@ export default function GithubSection() {
             </div>
           </motion.div>
 
-          {/* Contribution Calendar directly on #0a0a0b without outer wrapper box */}
+          {/* Liquid Glass Contribution Squares directly on #0a0a0b */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -156,7 +283,7 @@ export default function GithubSection() {
               colorScheme='dark'
               blockSize={13}
               blockMargin={2.5}
-              blockRadius={3}
+              blockRadius={3.5}
               fontSize={11}
               showTotalCount={true}
               renderBlock={(block, activity) => {
@@ -166,15 +293,53 @@ export default function GithubSection() {
                     ? `No contributions on ${formattedDate}`
                     : `${activity.count} contributions on ${formattedDate}`;
 
-                return React.cloneElement(block, {
-                  'data-tooltip-id': 'github-tooltip',
-                  'data-tooltip-content': tooltipText,
-                  onMouseEnter: () =>
-                    setHoveredActivity({
-                      date: formattedDate,
-                      count: activity.count,
-                    }),
-                });
+                const x = Number(block.props.x ?? 0);
+                const y = Number(block.props.y ?? 0);
+                const width = Number(block.props.width ?? 13);
+                const height = Number(block.props.height ?? 13);
+                const rx = Number(block.props.rx ?? 3.5);
+
+                return (
+                  <g
+                    key={activity.date}
+                    data-tooltip-id='github-tooltip'
+                    data-tooltip-content={tooltipText}
+                    onMouseEnter={() =>
+                      setHoveredActivity({
+                        date: formattedDate,
+                        count: activity.count,
+                      })
+                    }
+                    className='cursor-pointer transition-all duration-150 hover:brightness-125'
+                  >
+                    <GlassSquareLayers
+                      x={x}
+                      y={y}
+                      width={width}
+                      height={height}
+                      rx={rx}
+                      level={activity.level}
+                      baseStyle={block.props.style}
+                    />
+                  </g>
+                );
+              }}
+              renderColorLegend={(legendSvg, level) => {
+                const width = Number(legendSvg.props.width ?? 13);
+                const height = Number(legendSvg.props.height ?? 13);
+
+                return React.cloneElement(
+                  legendSvg as React.ReactElement<React.SVGProps<SVGSVGElement>>,
+                  {},
+                  <GlassSquareLayers
+                    x={0}
+                    y={0}
+                    width={width}
+                    height={height}
+                    rx={3.5}
+                    level={level}
+                  />
+                );
               }}
             />
             <ReactTooltip
