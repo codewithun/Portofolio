@@ -1,13 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { GitHubCalendar, type Year } from 'react-github-calendar';
 import { Tooltip as ReactTooltip } from 'react-tooltip';
-import { ArrowUpRight, Github } from 'lucide-react';
+import { ArrowUpRight, Flame, GitCommitHorizontal, Github, Sparkles } from 'lucide-react';
 import 'react-tooltip/dist/react-tooltip.css';
 
-const yearOptions: { id: Year; label: string }[] = [
+type YearOption = 'last' | 2026 | 2025 | 2024;
+
+type Activity = {
+  date: string;
+  count: number;
+  level: 0 | 1 | 2 | 3 | 4;
+};
+
+const yearOptions: { id: YearOption; label: string }[] = [
   { id: 'last', label: 'Last' },
   { id: 2026, label: '2026' },
   { id: 2025, label: '2025' },
@@ -29,178 +36,143 @@ const MONTHS = [
   'Dec',
 ];
 
-type GlassTileStyle = {
-  fill: string;
-  stroke: string;
-  sheen: string;
-  rim: string;
-  glow?: string;
+const GLASS_TILE_CLASSES: Record<number, string> = {
+  0: 'bg-gradient-to-br from-white/[0.07] to-white/[0.015] border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-1px_0_rgba(0,0,0,0.45)]',
+  1: 'bg-gradient-to-br from-emerald-400/30 to-emerald-900/45 border-emerald-300/30 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35),inset_0_-1px_1px_rgba(0,0,0,0.35),0_0_8px_rgba(16,185,129,0.2)]',
+  2: 'bg-gradient-to-br from-emerald-400/55 to-emerald-700/60 border-emerald-200/45 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),inset_0_-1px_1px_rgba(0,0,0,0.35),0_0_10px_rgba(16,185,129,0.3)]',
+  3: 'bg-gradient-to-br from-emerald-300/75 to-emerald-500/75 border-emerald-100/60 shadow-[inset_0_1px_1px_rgba(255,255,255,0.58),inset_0_-1px_1px_rgba(0,0,0,0.28),0_0_12px_rgba(52,211,153,0.42)]',
+  4: 'bg-gradient-to-br from-emerald-100/95 to-emerald-400/90 border-white/80 shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.85),inset_0_-1px_1px_rgba(0,0,0,0.22),0_0_14px_rgba(110,231,183,0.55)]',
 };
 
-const GLASS_LEVELS: Record<number, GlassTileStyle> = {
-  0: {
-    fill: 'rgba(255, 255, 255, 0.045)',
-    stroke: 'rgba(255, 255, 255, 0.14)',
-    sheen: 'rgba(255, 255, 255, 0.08)',
-    rim: 'rgba(255, 255, 255, 0.24)',
-  },
-  1: {
-    fill: 'rgba(16, 185, 129, 0.22)',
-    stroke: 'rgba(110, 231, 183, 0.32)',
-    sheen: 'rgba(255, 255, 255, 0.18)',
-    rim: 'rgba(209, 250, 229, 0.42)',
-    glow: 'drop-shadow(0 0 3px rgba(16, 185, 129, 0.25))',
-  },
-  2: {
-    fill: 'rgba(16, 185, 129, 0.42)',
-    stroke: 'rgba(110, 231, 183, 0.48)',
-    sheen: 'rgba(255, 255, 255, 0.24)',
-    rim: 'rgba(236, 253, 245, 0.55)',
-    glow: 'drop-shadow(0 0 4px rgba(16, 185, 129, 0.35))',
-  },
-  3: {
-    fill: 'rgba(52, 211, 153, 0.65)',
-    stroke: 'rgba(167, 243, 208, 0.65)',
-    sheen: 'rgba(255, 255, 255, 0.28)',
-    rim: 'rgba(255, 255, 255, 0.68)',
-    glow: 'drop-shadow(0 0 5px rgba(52, 211, 153, 0.45))',
-  },
-  4: {
-    fill: 'rgba(110, 231, 183, 0.88)',
-    stroke: 'rgba(236, 253, 245, 0.82)',
-    sheen: 'rgba(255, 255, 255, 0.36)',
-    rim: 'rgba(255, 255, 255, 0.85)',
-    glow: 'drop-shadow(0 0 6px rgba(110, 231, 183, 0.55))',
-  },
-};
-
-function formatActivityDate(dateStr: string) {
-  const [year, month, day] = dateStr.split('-');
-  return `${parseInt(day, 10)} ${MONTHS[parseInt(month, 10) - 1]} ${year}`;
+function parseUtcDate(dateStr: string) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return {
+    year: y,
+    monthIndex: m - 1,
+    day: d,
+    weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay(),
+  };
 }
 
-function GlassSquareLayers({
-  x,
-  y,
-  width,
-  height,
-  rx,
-  level,
-  baseStyle,
-}: {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  rx: number;
-  level: number;
-  baseStyle?: React.CSSProperties;
-}) {
-  const palette = GLASS_LEVELS[level] ?? GLASS_LEVELS[0];
-  const inset = 0.4;
-  const innerW = Math.max(4, width - inset * 2);
-  const innerH = Math.max(4, height - inset * 2);
-  const sheenH = Math.max(2, innerH * 0.36);
+function formatActivityDate(dateStr: string) {
+  const { year, monthIndex, day } = parseUtcDate(dateStr);
+  return `${day} ${MONTHS[monthIndex]} ${year}`;
+}
 
-  return (
-    <>
-      {/* Translucent glass tile body */}
-      <rect
-        x={x + inset}
-        y={y + inset}
-        width={innerW}
-        height={innerH}
-        rx={rx}
-        ry={rx}
-        fill={palette.fill}
-        stroke={palette.stroke}
-        strokeWidth={0.75}
-        style={{
-          ...baseStyle,
-          stroke: palette.stroke,
-          filter: palette.glow,
-        }}
-      />
-
-      {/* Upper liquid specular sheen */}
-      <rect
-        x={x + inset + 1}
-        y={y + inset + 0.7}
-        width={Math.max(2, innerW - 2)}
-        height={sheenH}
-        rx={Math.max(1, rx - 1)}
-        ry={Math.max(1, rx - 1)}
-        fill={palette.sheen}
-        pointerEvents='none'
-      />
-
-      {/* Top rim light highlight */}
-      <line
-        x1={x + 2.6}
-        y1={y + inset + 0.4}
-        x2={x + width - 2.6}
-        y2={y + inset + 0.4}
-        stroke={palette.rim}
-        strokeWidth={0.65}
-        strokeLinecap='round'
-        pointerEvents='none'
-      />
-
-      {/* Bottom depth edge */}
-      <line
-        x1={x + 2.6}
-        y1={y + height - inset - 0.3}
-        x2={x + width - 2.6}
-        y2={y + height - inset - 0.3}
-        stroke='rgba(0, 0, 0, 0.35)'
-        strokeWidth={0.55}
-        strokeLinecap='round'
-        pointerEvents='none'
-      />
-    </>
-  );
+function buildWeeks(activities: Activity[]) {
+  if (activities.length === 0) return [];
+  const firstWeekday = parseUtcDate(activities[0].date).weekday;
+  const padded: (Activity | null)[] = [
+    ...Array<null>(firstWeekday).fill(null),
+    ...activities,
+  ];
+  const weeks: (Activity | null)[][] = [];
+  for (let i = 0; i < padded.length; i += 7) {
+    const slice = padded.slice(i, i + 7);
+    while (slice.length < 7) slice.push(null);
+    weeks.push(slice);
+  }
+  return weeks;
 }
 
 export default function GithubSection() {
-  const [mounted, setMounted] = useState(false);
-  const [selectedYear, setSelectedYear] = useState<Year>('last');
+  const [selectedYear, setSelectedYear] = useState<YearOption>('last');
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [hoveredActivity, setHoveredActivity] = useState<{
     date: string;
     count: number;
   } | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
 
-  const explicitTheme = {
-    light: [
-      'rgba(255, 255, 255, 0.05)',
-      '#065f46',
-      '#059669',
-      '#10b981',
-      '#34d399',
-    ],
-    dark: [
-      'rgba(255, 255, 255, 0.05)',
-      '#065f46',
-      '#059669',
-      '#10b981',
-      '#34d399',
-    ],
+    fetch(
+      `https://github-contributions-api.jogruber.de/v4/codewithun?y=${String(selectedYear)}`,
+      { signal: controller.signal }
+    )
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to fetch GitHub contributions');
+        return res.json();
+      })
+      .then((json: { contributions?: Activity[] }) => {
+        setActivities(Array.isArray(json.contributions) ? json.contributions : []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.name !== 'AbortError') {
+          setError(true);
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [selectedYear]);
+
+  const weeks = useMemo(() => buildWeeks(activities), [activities]);
+
+  const monthLabels = useMemo(() => {
+    const labels: { weekIndex: number; label: string }[] = [];
+    weeks.forEach((week, weekIndex) => {
+      const firstDay = week.find((d): d is Activity => d !== null);
+      if (!firstDay) return;
+      const monthName = MONTHS[parseUtcDate(firstDay.date).monthIndex];
+      const prev = labels[labels.length - 1];
+      if (!prev || prev.label !== monthName) {
+        labels.push({ weekIndex, label: monthName });
+      }
+    });
+    return labels.filter((item, idx, arr) => {
+      if (idx === 0 && arr[1] && arr[1].weekIndex - item.weekIndex < 3) {
+        return false;
+      }
+      if (idx === arr.length - 1 && weeks.length - item.weekIndex < 3) {
+        return false;
+      }
+      return true;
+    });
+  }, [weeks]);
+
+  const stats = useMemo(() => {
+    let total = 0;
+    let activeDays = 0;
+    let currentStreak = 0;
+    let bestStreak = 0;
+    let peakCount = 0;
+
+    for (const day of activities) {
+      total += day.count;
+      if (day.count > 0) {
+        activeDays += 1;
+        currentStreak += 1;
+        if (currentStreak > bestStreak) bestStreak = currentStreak;
+        if (day.count > peakCount) peakCount = day.count;
+      } else {
+        currentStreak = 0;
+      }
+    }
+
+    return { total, activeDays, bestStreak, peakCount };
+  }, [activities]);
+
+  const handleGridMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!gridRef.current) return;
+    const rect = gridRef.current.getBoundingClientRect();
+    gridRef.current.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    gridRef.current.style.setProperty('--my', `${e.clientY - rect.top}px`);
   };
 
-  if (!mounted) {
-    return (
-      <section id='github' className='scroll-mt-20'>
-        <div className='relative w-full max-w-3xl mx-auto'>
-          <div className='p-4'>
-            <div className='w-full min-h-[180px]' />
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const handleGridMouseLeave = () => {
+    if (gridRef.current) {
+      gridRef.current.style.setProperty('--mx', '-999px');
+      gridRef.current.style.setProperty('--my', '-999px');
+    }
+    setHoveredActivity(null);
+  };
 
   return (
     <section id='github' className='scroll-mt-20'>
@@ -212,7 +184,7 @@ export default function GithubSection() {
         <div className='absolute bottom-0 right-0 w-2 h-2 border-b-[1.5px] border-r-[1.5px] border-zinc-500 z-20 pointer-events-none' />
 
         <div className='p-4'>
-          {/* Header & Segmented Year Switcher */}
+          {/* Header & Segmented Liquid Glass Year Switcher */}
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -221,7 +193,7 @@ export default function GithubSection() {
             className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4'
           >
             <div className='flex items-center gap-3'>
-              <div className='w-8 h-8 rounded-xl bg-white/[0.06] border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] flex items-center justify-center text-zinc-100'>
+              <div className='w-8 h-8 rounded-xl bg-white/[0.06] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] flex items-center justify-center text-zinc-100'>
                 <Github className='h-4 w-4' />
               </div>
               <div>
@@ -267,90 +239,169 @@ export default function GithubSection() {
             </div>
           </motion.div>
 
-          {/* Liquid Glass Contribution Squares directly on #0a0a0b */}
+          {/* Compact Liquid Glass Stats Pills */}
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.45, delay: 0.05 }}
-            onMouseLeave={() => setHoveredActivity(null)}
-            className='w-full [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-w-full [&_article]:w-full [&_.react-activity-calendar__footer]:mt-3 [&_.react-activity-calendar__footer]:text-[11px] [&_.react-activity-calendar__footer]:text-zinc-400 [&_.react-activity-calendar__footer]:font-mono relative'
+            transition={{ duration: 0.35, delay: 0.05 }}
+            className='grid grid-cols-3 gap-2 mb-4'
           >
-            <GitHubCalendar
-              username='codewithun'
-              year={selectedYear}
-              theme={explicitTheme}
-              colorScheme='dark'
-              blockSize={13}
-              blockMargin={2.5}
-              blockRadius={3.5}
-              fontSize={11}
-              showTotalCount={true}
-              renderBlock={(block, activity) => {
-                const formattedDate = formatActivityDate(activity.date);
-                const tooltipText =
-                  activity.count === 0
-                    ? `No contributions on ${formattedDate}`
-                    : `${activity.count} contributions on ${formattedDate}`;
+            <div className='rounded-xl bg-white/[0.03] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] px-3 py-2 flex items-center justify-between'>
+              <span className='inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400'>
+                <GitCommitHorizontal className='h-3.5 w-3.5 text-emerald-400' />
+                <span className='hidden sm:inline'>Total</span>
+              </span>
+              <span className='text-xs sm:text-sm font-mono font-semibold text-zinc-100'>
+                {loading ? '—' : stats.total}
+              </span>
+            </div>
 
-                const x = Number(block.props.x ?? 0);
-                const y = Number(block.props.y ?? 0);
-                const width = Number(block.props.width ?? 13);
-                const height = Number(block.props.height ?? 13);
-                const rx = Number(block.props.rx ?? 3.5);
+            <div className='rounded-xl bg-white/[0.03] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] px-3 py-2 flex items-center justify-between'>
+              <span className='inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400'>
+                <Flame className='h-3.5 w-3.5 text-emerald-400' />
+                <span className='hidden sm:inline'>Streak</span>
+              </span>
+              <span className='text-xs sm:text-sm font-mono font-semibold text-zinc-100'>
+                {loading ? '—' : `${stats.bestStreak}d`}
+              </span>
+            </div>
 
-                return (
-                  <g
-                    key={activity.date}
-                    data-tooltip-id='github-tooltip'
-                    data-tooltip-content={tooltipText}
-                    onMouseEnter={() =>
-                      setHoveredActivity({
-                        date: formattedDate,
-                        count: activity.count,
-                      })
-                    }
-                    className='cursor-pointer transition-all duration-150 hover:brightness-125'
-                  >
-                    <GlassSquareLayers
-                      x={x}
-                      y={y}
-                      width={width}
-                      height={height}
-                      rx={rx}
-                      level={activity.level}
-                      baseStyle={block.props.style}
-                    />
-                  </g>
-                );
-              }}
-              renderColorLegend={(legendSvg, level) => {
-                const width = Number(legendSvg.props.width ?? 13);
-                const height = Number(legendSvg.props.height ?? 13);
+            <div className='rounded-xl bg-white/[0.03] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] px-3 py-2 flex items-center justify-between'>
+              <span className='inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400'>
+                <Sparkles className='h-3.5 w-3.5 text-emerald-400' />
+                <span className='hidden sm:inline'>Peak</span>
+              </span>
+              <span className='text-xs sm:text-sm font-mono font-semibold text-zinc-100'>
+                {loading ? '—' : `${stats.peakCount}/d`}
+              </span>
+            </div>
+          </motion.div>
 
-                return React.cloneElement(
-                  legendSvg as React.ReactElement<React.SVGProps<SVGSVGElement>>,
-                  {},
-                  <GlassSquareLayers
-                    x={0}
-                    y={0}
-                    width={width}
-                    height={height}
-                    rx={3.5}
-                    level={level}
-                  />
-                );
+          {/* Liquid Glass Squircle Contribution Tiles directly on #0a0a0b */}
+          <div
+            ref={gridRef}
+            onMouseMove={handleGridMouseMove}
+            onMouseLeave={handleGridMouseLeave}
+            className='relative overflow-x-auto pb-1'
+          >
+            {/* Subtle cursor light reflection across tiles (no outer box) */}
+            <div
+              aria-hidden='true'
+              className='pointer-events-none absolute inset-0 z-10'
+              style={{
+                background:
+                  'radial-gradient(150px circle at var(--mx, -999px) var(--my, -999px), rgba(255, 255, 255, 0.06), transparent 70%)',
               }}
             />
+
+            {error ? (
+              <div className='py-8 text-center text-xs font-mono text-zinc-500'>
+                Unable to load GitHub contributions right now.
+              </div>
+            ) : loading ? (
+              <div className='min-w-[620px]'>
+                <div className='h-4 mb-1.5' />
+                <div
+                  className='grid gap-[3px]'
+                  style={{ gridTemplateColumns: 'repeat(53, minmax(0, 1fr))' }}
+                >
+                  {Array.from({ length: 53 }).map((_, wIdx) => (
+                    <div key={wIdx} className='flex flex-col gap-[3px]'>
+                      {Array.from({ length: 7 }).map((__, dIdx) => (
+                        <div
+                          key={dIdx}
+                          className='aspect-square w-full rounded-[3.5px] bg-white/[0.04] border border-white/[0.06] animate-pulse'
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className='min-w-[620px] pt-1 px-1 pb-1'>
+                {/* Month Labels */}
+                <div
+                  className='relative h-4 mb-1.5 text-[10px] font-mono text-zinc-500 select-none grid'
+                  style={{
+                    gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {monthLabels.map((m) => (
+                    <span
+                      key={`${m.label}-${m.weekIndex}`}
+                      style={{ gridColumnStart: m.weekIndex + 1 }}
+                      className='whitespace-nowrap'
+                    >
+                      {m.label}
+                    </span>
+                  ))}
+                </div>
+
+                {/* 53x7 Liquid Glass Tiles */}
+                <div
+                  className='grid gap-[3px]'
+                  style={{
+                    gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {weeks.map((week, wIdx) => (
+                    <div key={wIdx} className='flex flex-col gap-[3px]'>
+                      {week.map((day, dIdx) => {
+                        if (!day) {
+                          return (
+                            <div
+                              key={`empty-${wIdx}-${dIdx}`}
+                              className='aspect-square w-full'
+                            />
+                          );
+                        }
+
+                        const formattedDate = formatActivityDate(day.date);
+                        const tooltipText =
+                          day.count === 0
+                            ? `No contributions on ${formattedDate}`
+                            : `${day.count} contributions on ${formattedDate}`;
+
+                        return (
+                          <div
+                            key={day.date}
+                            data-tooltip-id='github-tooltip'
+                            data-tooltip-content={tooltipText}
+                            onMouseEnter={() =>
+                              setHoveredActivity({
+                                date: formattedDate,
+                                count: day.count,
+                              })
+                            }
+                            className={`relative aspect-square w-full rounded-[3.5px] border backdrop-blur-sm transition-transform duration-150 ease-out hover:scale-[1.4] hover:z-30 cursor-pointer overflow-hidden ${
+                              GLASS_TILE_CLASSES[day.level] ??
+                              GLASS_TILE_CLASSES[0]
+                            }`}
+                          >
+                            {/* Upper Liquid Glass Specular Glaze */}
+                            <span
+                              aria-hidden='true'
+                              className='pointer-events-none absolute inset-x-[1px] top-[1px] h-[42%] rounded-t-[2.5px] bg-gradient-to-b from-white/35 to-transparent'
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <ReactTooltip
               id='github-tooltip'
               className='!backdrop-blur-xl !bg-zinc-900/80 !border !border-white/15 !text-zinc-100 !text-xs !rounded-xl !shadow-2xl'
               style={{ padding: '6px 12px', zIndex: 50, opacity: 1 }}
             />
-          </motion.div>
+          </div>
 
-          {/* Bottom Telemetry Bar */}
-          <div className='mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono'>
+          {/* Bottom Telemetry + Liquid Glass Legend */}
+          <div className='mt-3.5 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono'>
             <div className='text-zinc-500 min-h-[18px] flex items-center'>
               <AnimatePresence mode='wait'>
                 {hoveredActivity ? (
@@ -379,21 +430,44 @@ export default function GithubSection() {
                     transition={{ duration: 0.12 }}
                     className='text-zinc-500'
                   >
-                    Fig. 2 · Contributions from GitHub
+                    {loading
+                      ? 'Loading contributions...'
+                      : `${stats.activeDays} active days`}
                   </motion.span>
                 )}
               </AnimatePresence>
             </div>
 
-            <a
-              href='https://github.com/codewithun'
-              target='_blank'
-              rel='noreferrer'
-              className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 text-zinc-300 hover:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-200'
-            >
-              <span>github.com/codewithun</span>
-              <ArrowUpRight className='h-3 w-3' />
-            </a>
+            <div className='flex items-center gap-3'>
+              {/* Liquid Glass Legend */}
+              <div className='flex items-center gap-1.5 text-zinc-500'>
+                <span>Less</span>
+                <div className='flex items-center gap-[3px]'>
+                  {[0, 1, 2, 3, 4].map((level) => (
+                    <span
+                      key={level}
+                      className={`relative w-2.5 h-2.5 rounded-[3px] border overflow-hidden ${GLASS_TILE_CLASSES[level]}`}
+                    >
+                      <span
+                        aria-hidden='true'
+                        className='pointer-events-none absolute inset-x-[0.5px] top-[0.5px] h-[42%] rounded-t-[2px] bg-gradient-to-b from-white/35 to-transparent'
+                      />
+                    </span>
+                  ))}
+                </div>
+                <span>More</span>
+              </div>
+
+              <a
+                href='https://github.com/codewithun'
+                target='_blank'
+                rel='noreferrer'
+                className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 text-zinc-300 hover:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-200'
+              >
+                <span>github.com/codewithun</span>
+                <ArrowUpRight className='h-3 w-3' />
+              </a>
+            </div>
           </div>
         </div>
       </div>
