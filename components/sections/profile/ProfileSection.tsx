@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Check, Copy, MapPin, Volume2 } from 'lucide-react';
+import { Check, Copy, Download, MapPin, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 
 type SocialLink = {
@@ -215,7 +215,7 @@ export default function ProfileSection() {
             ))}
           </motion.div>
 
-          {/* Copy Email Button + Social Icons */}
+          {/* Copy Email + Download CV + Social Icons */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -244,7 +244,16 @@ export default function ProfileSection() {
               )}
             </button>
 
-            <div className='flex items-center gap-2 ml-1'>
+            <a
+              href='/assets/cv/Untara%20Eka%20Saputra%20Resume.pdf'
+              download='Untara-Eka-Saputra-Resume.pdf'
+              className='group inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium bg-white/[0.06] hover:bg-white/[0.11] text-zinc-200 hover:text-white border border-white/12 hover:border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-300'
+            >
+              <Download className='h-3.5 w-3.5 text-zinc-400 group-hover:text-white group-hover:translate-y-0.5 transition-all duration-200' />
+              Download CV
+            </a>
+
+            <div className='flex items-center gap-2 sm:ml-1'>
               {socialLinks.map((link) => (
                 <SocialIcon key={link.platform} link={link} />
               ))}

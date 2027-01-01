@@ -13,6 +13,7 @@ import {
   Mail,
   Search,
   ArrowUp,
+  Download,
   X,
 } from 'lucide-react';
 
@@ -332,6 +333,15 @@ export default function Header() {
                   Actions
                 </span>
               </div>
+              <a
+                href='/assets/cv/Untara%20Eka%20Saputra%20Resume.pdf'
+                download='Untara-Eka-Saputra-Resume.pdf'
+                onClick={() => setShowPalette(false)}
+                className='w-full flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-all duration-150'
+              >
+                <Download className='h-3.5 w-3.5' />
+                <span>Download CV / Resume</span>
+              </a>
               <button
                 onClick={() => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
