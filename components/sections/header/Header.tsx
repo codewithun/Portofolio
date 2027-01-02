@@ -24,7 +24,6 @@ const navItems = [
   { id: 'projects', label: 'Open-Source', icon: FolderOpen, href: '#projects' },
   { id: 'skills', label: 'Tech Stack', icon: Cpu, href: '#skills' },
   { id: 'certifications', label: 'Certifications', icon: Award, href: '#certifications' },
-  { id: 'contact', label: 'Contact', icon: Mail, href: '#contact' },
 ];
 
 export default function Header() {
